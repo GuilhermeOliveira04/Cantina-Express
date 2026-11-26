@@ -1,0 +1,64 @@
+# Cantina Express — pipeline CI/CD (esqueleto)
+# Jobs previstos: test -> build -> deploy -> verify
+# Este arquivo é apenas um placeholder. Nenhum job está ativo.
+# A implementação entra em uma etapa posterior (GitHub Actions + Infisical + AWS).
+
+# name: ci-cd
+#
+# on:
+#   push:
+#     branches: [main]
+#   pull_request:
+#     branches: [main]
+#   workflow_dispatch:
+#
+# jobs:
+#   test:
+#     name: test
+#     runs-on: ubuntu-latest
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
+#       # TODO: instalar dependências do backend (Python) e do frontend (Node)
+#       # TODO: executar testes unitários e de lint
+#       - name: Placeholder
+#         run: echo "test — não implementado"
+#
+#   build:
+#     name: build
+#     runs-on: ubuntu-latest
+#     needs: [test]
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
+#       # TODO: build da imagem Docker do backend e do bundle Vite
+#       # TODO: publicar artefato (ECR ou artifact do Actions) sem credenciais no repositório
+#       - name: Placeholder
+#         run: echo "build — não implementado"
+#
+#   deploy:
+#     name: deploy
+#     runs-on: ubuntu-latest
+#     needs: [build]
+#     # environment: production
+#     # if: github.ref == 'refs/heads/main'
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
+#       # TODO: autenticar na AWS via OIDC (sem access key no repositório)
+#       # TODO: injetar segredos a partir do Infisical
+#       # TODO: terraform apply em infra/terraform (ALB/EC2, RDS, S3)
+#       - name: Placeholder
+#         run: echo "deploy — não implementado"
+#
+#   verify:
+#     name: verify
+#     runs-on: ubuntu-latest
+#     needs: [deploy]
+#     steps:
+#       - name: Checkout
+#         uses: actions/checkout@v4
+#       # TODO: health check do ALB e smoke test da API
+#       # TODO: confirmar que Prometheus/Loki/Grafana recebem sinal do ambiente
+#       - name: Placeholder
+#         run: echo "verify — não implementado"
