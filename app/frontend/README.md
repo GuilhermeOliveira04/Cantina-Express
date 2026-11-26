@@ -19,4 +19,4 @@ npm run build
 
 ## Nginx
 
-`nginx.conf` é o config principal da imagem (próxima etapa). Ele escuta na porta 80, serve `dist` em `/usr/share/nginx/html` e faz proxy de `/api/` para `http://backend:8000` sem tirar o prefixo.
+`nginx.conf` entra na imagem como `/etc/nginx/conf.d/default.conf`. Escuta na porta 80, serve o build em `/usr/share/nginx/html` e faz proxy de `/api/` e `/local_storage/` para `http://backend:8000`, sem tirar o prefixo `/api`.

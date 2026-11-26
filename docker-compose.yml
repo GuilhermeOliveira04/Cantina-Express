@@ -1,0 +1,35 @@
+name: cantina-express
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: cantina
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d cantina"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  backend:
+    build: ./app/backend
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@db:5432/cantina
+      ADMIN_API_KEY: dev-admin-key
+      AWS_REGION: us-east-1
+      S3_BUCKET_NAME: ""
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./app/frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
