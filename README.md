@@ -1,6 +1,6 @@
 # Cantina Express — Sistema de Pedidos Rápidos em Nuvem
 
-Sistema de pedidos rápidos para cantina, com aplicação web, API e infraestrutura na AWS. Esta etapa contém apenas a estrutura de pastas e placeholders. Backend, frontend, Terraform e pipeline ainda não estão implementados.
+Sistema de pedidos rápidos para cantina, com aplicação web, API e infraestrutura na AWS. A API FastAPI em `app/backend/` já responde pedidos, produtos, saúde e métricas. Frontend, Terraform e o pipeline ainda não estão implementados.
 
 ## Arquitetura (prevista)
 
@@ -23,11 +23,17 @@ Região padrão: `us-east-1`.
 │   └── workflows/
 │       └── ci-cd.yml          # esqueleto comentado: test, build, deploy, verify
 ├── app/
-│   ├── backend/               # FastAPI (placeholder)
+│   ├── backend/               # FastAPI
 │   │   ├── .env.example
 │   │   ├── __init__.py
 │   │   ├── README.md
-│   │   └── requirements.txt
+│   │   ├── requirements.txt
+│   │   ├── main.py
+│   │   ├── database.py
+│   │   ├── models.py
+│   │   ├── schemas.py
+│   │   ├── s3.py
+│   │   └── logging_config.py
 │   └── frontend/              # React + Vite (pasta reservada)
 │       ├── .gitkeep
 │       └── README.md

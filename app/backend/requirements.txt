@@ -1,9 +1,8 @@
-# Cantina Express — dependências do backend (FastAPI)
-# Placeholder da Etapa 1. Versões serão fixadas quando a API for implementada.
-#
-# fastapi
-# uvicorn[standard]
-# sqlalchemy
-# psycopg[binary]
-# pydantic-settings
-# boto3
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+sqlalchemy>=2.0.36,<2.1
+pydantic>=2.0
+psycopg2-binary>=2.9.10
+boto3>=1.35.0
+prometheus-client>=0.21.0
+python-multipart>=0.0.12

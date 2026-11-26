@@ -1,4 +1,4 @@
-"""Cantina Express — pacote do backend (FastAPI).
+"""Cantina Express — API FastAPI.
 
-Placeholder da Etapa 1. A aplicação ainda não está implementada.
+A aplicação sobe a partir desta pasta com `uvicorn main:app`.
 """

@@ -6,6 +6,9 @@
 **/.env.*
 !**/.env.example
 
+# Uploads locais do backend (fallback sem S3)
+app/backend/local_storage/
+
 # Python
 __pycache__/
 *.py[cod]
