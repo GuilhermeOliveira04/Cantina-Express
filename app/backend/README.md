@@ -1,6 +1,6 @@
 # Backend — Cantina Express
 
-API **FastAPI** dos pedidos. Frontend, testes e Terraform ficam fora desta etapa.
+API **FastAPI** dos pedidos. Frontend e Terraform ficam fora desta etapa.
 
 ## Executar
 
@@ -14,6 +14,17 @@ uvicorn main:app --reload
 ```
 
 Se `DATABASE_URL` não estiver definida, a API usa `postgresql://postgres:postgres@localhost:5432/cantina`. O banco `cantina` precisa existir. Na subida, `create_all` cria as tabelas que ainda não existem e não altera nem apaga colunas. Se o Postgres estiver fora, o processo sobe e `GET /api/health` responde 503.
+
+## Testes
+
+No CI e na máquina local, a partir de `app/backend`:
+
+```bash
+pip install -r requirements-dev.txt
+pytest -v
+```
+
+A suíte usa SQLite em memória. Não precisa de PostgreSQL nem de credencial AWS.
 
 ## Variáveis
 

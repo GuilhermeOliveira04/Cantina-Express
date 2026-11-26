@@ -14,11 +14,11 @@ from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from database import SessionLocal, get_db, init_db
+from database import get_db, init_db
 from logging_config import get_logger, setup_logging
 from models import Order, OrderItem, OrderStatus, Product
-from schemas import OrderCreate, OrderOut, OrderStatusUpdate, ProductOut
 from s3 import bucket_configured, local_file_path, presigned_url, store_image
+from schemas import OrderCreate, OrderOut, OrderStatusUpdate, ProductOut
 
 setup_logging()
 logger = get_logger("cantina")
@@ -152,8 +152,7 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 @app.get("/api/health")
-def health():
-    db = SessionLocal()
+def health(db: Session = Depends(get_db)):
     try:
         db.execute(text("SELECT 1"))
         return {"status": "ok", "database": "connected"}
@@ -170,8 +169,6 @@ def health():
             status_code=503,
             content={"status": "error", "database": "disconnected"},
         )
-    finally:
-        db.close()
 
 
 @app.get("/metrics")

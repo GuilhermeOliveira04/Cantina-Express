@@ -1,0 +1,9 @@
+# Dependências de desenvolvimento e do CI.
+# Instalar a partir de app/backend:
+#   pip install -r requirements-dev.txt
+#   pytest -v
+
+-r requirements.txt
+pytest>=8.0
+httpx>=0.27
+ruff>=0.8

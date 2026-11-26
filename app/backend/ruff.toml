@@ -1,0 +1,12 @@
+target-version = "py311"
+line-length = 100
+
+[lint]
+select = ["E", "F", "I"]
+
+[lint.per-file-ignores]
+# Imports locais só podem ocorrer depois de ajustar o sys.path.
+"tests/conftest.py" = ["E402"]
+
+[lint.isort]
+known-first-party = ["database", "logging_config", "main", "models", "s3", "schemas"]
