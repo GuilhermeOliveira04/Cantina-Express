@@ -1,6 +1,6 @@
 # Cantina Express — Sistema de Pedidos Rápidos em Nuvem
 
-Sistema de pedidos rápidos para cantina, com aplicação web, API e infraestrutura na AWS. A API FastAPI, o frontend React + Vite e o Docker Compose local já estão no repositório. Terraform e o pipeline ainda não estão implementados.
+Sistema de pedidos rápidos para cantina, com aplicação web, API e infraestrutura na AWS. A API FastAPI, o frontend React + Vite, o Docker Compose local e o Terraform do Learner Lab já estão no repositório. O pipeline ainda não está implementado.
 
 ## Arquitetura (prevista)
 

@@ -1,0 +1,5 @@
+aws_region          = "us-east-1"
+project_name        = "cantina-express"
+db_username         = "postgres"
+db_password         = "substitua-por-uma-senha"
+ssh_public_key_path = "~/.ssh/cantina-key.pub" 
