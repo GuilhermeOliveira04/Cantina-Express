@@ -1,64 +1,197 @@
-# Cantina Express — pipeline CI/CD (esqueleto)
-# Jobs previstos: test -> build -> deploy -> verify
-# Este arquivo é apenas um placeholder. Nenhum job está ativo.
-# A implementação entra em uma etapa posterior (GitHub Actions + Infisical + AWS).
+# Cantina Express — test, build (GHCR), deploy (EC2 + Infisical) e verify (ALB).
+name: ci-cd
 
-# name: ci-cd
-#
-# on:
-#   push:
-#     branches: [main]
-#   pull_request:
-#     branches: [main]
-#   workflow_dispatch:
-#
-# jobs:
-#   test:
-#     name: test
-#     runs-on: ubuntu-latest
-#     steps:
-#       - name: Checkout
-#         uses: actions/checkout@v4
-#       # TODO: instalar dependências do backend (Python) e do frontend (Node)
-#       # TODO: executar testes unitários e de lint
-#       - name: Placeholder
-#         run: echo "test — não implementado"
-#
-#   build:
-#     name: build
-#     runs-on: ubuntu-latest
-#     needs: [test]
-#     steps:
-#       - name: Checkout
-#         uses: actions/checkout@v4
-#       # TODO: build da imagem Docker do backend e do bundle Vite
-#       # TODO: publicar artefato (ECR ou artifact do Actions) sem credenciais no repositório
-#       - name: Placeholder
-#         run: echo "build — não implementado"
-#
-#   deploy:
-#     name: deploy
-#     runs-on: ubuntu-latest
-#     needs: [build]
-#     # environment: production
-#     # if: github.ref == 'refs/heads/main'
-#     steps:
-#       - name: Checkout
-#         uses: actions/checkout@v4
-#       # TODO: autenticar na AWS via OIDC (sem access key no repositório)
-#       # TODO: injetar segredos a partir do Infisical
-#       # TODO: terraform apply em infra/terraform (ALB/EC2, RDS, S3)
-#       - name: Placeholder
-#         run: echo "deploy — não implementado"
-#
-#   verify:
-#     name: verify
-#     runs-on: ubuntu-latest
-#     needs: [deploy]
-#     steps:
-#       - name: Checkout
-#         uses: actions/checkout@v4
-#       # TODO: health check do ALB e smoke test da API
-#       # TODO: confirmar que Prometheus/Loki/Grafana recebem sinal do ambiente
-#       - name: Placeholder
-#         run: echo "verify — não implementado"
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+# Um deploy por vez na mesma ref. O job em andamento segue até o fim.
+concurrency:
+  group: cantina-express-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            app/backend/requirements.txt
+            app/backend/requirements-dev.txt
+
+      - name: Instalar dependências
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r app/backend/requirements.txt
+          python -m pip install -r app/backend/requirements-dev.txt
+
+      - name: Ruff
+        run: ruff check app/backend
+
+      - name: Pytest
+        working-directory: app/backend
+        run: pytest -v
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    needs: test
+    outputs:
+      backend_image: ${{ steps.images.outputs.backend_image }}
+      frontend_image: ${{ steps.images.outputs.frontend_image }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Definir nomes das imagens
+        id: images
+        run: |
+          owner="$(printf '%s' "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')"
+          echo "backend_image=ghcr.io/${owner}/cantina-express-backend:${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "frontend_image=ghcr.io/${owner}/cantina-express-frontend:${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+          echo "backend_latest=ghcr.io/${owner}/cantina-express-backend:latest" >> "${GITHUB_OUTPUT}"
+          echo "frontend_latest=ghcr.io/${owner}/cantina-express-frontend:latest" >> "${GITHUB_OUTPUT}"
+          echo "Backend  ghcr.io/${owner}/cantina-express-backend:${GITHUB_SHA}"
+          echo "Frontend ghcr.io/${owner}/cantina-express-frontend:${GITHUB_SHA}"
+
+      - name: Login no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build e push do backend
+        uses: docker/build-push-action@v6
+        with:
+          context: app/backend
+          push: true
+          platforms: linux/amd64
+          # Atestação exigiria id-token/attestations; o workflow só tem contents e packages.
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.images.outputs.backend_latest }}
+            ${{ steps.images.outputs.backend_image }}
+
+      - name: Build e push do frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: app/frontend
+          push: true
+          platforms: linux/amd64
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.images.outputs.frontend_latest }}
+            ${{ steps.images.outputs.frontend_image }}
+
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Copiar compose e observabilidade
+        uses: appleboy/scp-action@v1.0.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          source: "docker-compose.prod.yml,observability"
+          target: /opt/cantina-express
+          overwrite: true
+          debug: false
+
+      - name: Subir a stack na EC2
+        uses: appleboy/ssh-action@v1.2.5
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          INFISICAL_CLIENT_ID: ${{ secrets.INFISICAL_CLIENT_ID }}
+          INFISICAL_CLIENT_SECRET: ${{ secrets.INFISICAL_CLIENT_SECRET }}
+          INFISICAL_PROJECT_ID: ${{ secrets.INFISICAL_PROJECT_ID }}
+          BACKEND_IMAGE: ${{ needs.build.outputs.backend_image }}
+          FRONTEND_IMAGE: ${{ needs.build.outputs.frontend_image }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          debug: false
+          allenvs: false
+          capture_stdout: false
+          command_timeout: 20m
+          # Nomes das variáveis. Os valores ficam no ambiente do step e não entram no texto do script,
+          # que o action imprime no log. Sem set -x, sem docker compose config e sem echo de segredo.
+          envs: GHCR_TOKEN,GHCR_USER,INFISICAL_CLIENT_ID,INFISICAL_CLIENT_SECRET,INFISICAL_PROJECT_ID,BACKEND_IMAGE,FRONTEND_IMAGE
+          script: |
+            set -euo pipefail
+            cd /opt/cantina-express
+
+            cleanup() {
+              unset INFISICAL_TOKEN || true
+              unset INFISICAL_CLIENT_SECRET || true
+              unset GHCR_TOKEN || true
+              docker logout ghcr.io >/dev/null 2>&1 || true
+            }
+            trap cleanup EXIT
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io --username "$GHCR_USER" --password-stdin
+            unset GHCR_TOKEN
+
+            INFISICAL_TOKEN="$(infisical login --method=universal-auth --client-id="$INFISICAL_CLIENT_ID" --client-secret="$INFISICAL_CLIENT_SECRET" --silent --plain)"
+            unset INFISICAL_CLIENT_SECRET
+
+            export BACKEND_IMAGE
+            export FRONTEND_IMAGE
+            docker compose -f docker-compose.prod.yml pull
+            infisical run --token="$INFISICAL_TOKEN" --projectId="$INFISICAL_PROJECT_ID" --env=prod -- docker compose -f docker-compose.prod.yml up -d --remove-orphans
+            unset INFISICAL_TOKEN
+            echo "Stack atualizada."
+
+  verify:
+    name: verify
+    runs-on: ubuntu-latest
+    needs: deploy
+    steps:
+      - name: Aguardar health do ALB
+        env:
+          ALB_DNS: ${{ secrets.ALB_DNS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${ALB_DNS}" ]; then
+            echo "Secret ALB_DNS vazio."
+            exit 1
+          fi
+          url="http://${ALB_DNS}/api/health"
+          for attempt in $(seq 1 12); do
+            echo "Tentativa ${attempt}/12: GET /api/health"
+            if curl -fsS --max-time 10 "$url"; then
+              echo
+              echo "Deploy validado: HTTP 200."
+              exit 0
+            fi
+            if [ "$attempt" -lt 12 ]; then
+              sleep 10
+            fi
+          done
+          echo "Falha: /api/health não retornou HTTP 200 após 12 tentativas."
+          exit 1
