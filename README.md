@@ -273,6 +273,18 @@ Dashboard **Cantina Express — Observabilidade** no Grafana exibindo taxa de re
 
 Registro de requisição `404 Not Found` capturada nos logs centralizados do backend via Promtail + Loki no Grafana.
 
+
+
+### Remoção da Infraestrutura (Terraform Destroy)
+
+![Plano de remoção do Terraform](evidências/destroy-terraform.png)
+
+Plano de remoção exibindo os 14 recursos gerenciados prontos para destruição via `terraform destroy -refresh=false`.
+
+![Conclusão do Terraform Destroy](evidências/destoy-terraform-2.png)
+
+Confirmação da exclusão completa de todos os 14 recursos provisionados na AWS (`Destroy complete! Resources: 14 destroyed.`).
+
 ## Equipe e Organização do Trabalho
 
 | Integrante                       | Papel / Área                                   | Principais Responsabilidades                                                                                                                                                                                                                                                                                                 |
